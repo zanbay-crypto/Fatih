@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"/>
+  <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)"/>
+  <title>Widget</title>
+  <style>
+    :root {
+      --bg:       #f2f2f7;
+      --card:     rgba(255,255,255,0.78);
+      --border:   rgba(0,0,0,0.07);
+      --t1:       #1c1c1e;
+      --t2:       #3c3c43cc;
+      --t3:       #3c3c4399;
+      --accent:   #007aff;
+      --accent-s: rgba(0,122,255,0.13);
+      --green:    #34c759;
+      --r:        20px;
+      --blur:     blur(24px) saturate(180%);
+      --sh:       0 2px 16px rgba(0,0,0,0.07),0 1px 3px rgba(0,0,0,0.04);
+    }
+    @media(prefers-color-scheme:dark){:root{
+      --bg:#000;
+      --card:rgba(28,28,30,0.88);
+      --border:rgba(255,255,255,0.09);
+      --t1:#fff;
+      --t2:rgba(235,235,245,.78);
+      --t3:rgba(235,235,245,.48);
+      --accent:#0a84ff;
+      --accent-s:rgba(10,132,255,0.18);
+      --green:#30d158;
+      --sh:0 2px 20px rgba(0,0,0,.45),0 1px 4px rgba(0,0,0,.25);
+    }}
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{
+      min-height:100%;background:var(--bg);
+      font-family:-apple-system,'SF Pro Display','Helvetica Neue',sans-serif;
+      -webkit-font-smoothing:antialiased;
+    }
+    body{
+      padding:max(env(safe-area-inset-top),16px) 16px max(env(safe-area-inset-bottom),16px);
+    }
+    .widget{
+      max-width:390px;margin:0 auto;
+      background:var(--card);
+      backdrop-filter:var(--blur);
+      -webkit-backdrop-filter:var(--blur);
+      border:1px solid var(--border);
+      border-radius:var(--r);
+      box-shadow:var(--sh);
+      overflow:hidden;
+    }
+
+    /* ── ROW 1: Clock + Weather ── */
+    .row1{
+      display:grid;grid-template-columns:1fr auto;
+      align-items:center;
+      padding:18px 18px 14px;
+      border-bottom:1px solid var(--border);
+      gap:12px;
+    }
+    .clock-time{
+      font-size:52px;font-weight:300;
+      letter-spacing:-2.5px;color:var(--t1);
+      line-height:1;font-variant-numeric:tabular-nums;
+    }
+    .colon{animation:blink 1s step-start infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+    .clock-sub{
+      font-size:13px;color:var(--t2);
+      margin-top:3px;letter-spacing:-.1px;
+    }
+    .weather-right{
+      display:flex;flex-direction:column;
+      align-items:flex-end;gap:2px;
+    }
+    .w-top{display:flex;align-items:center;gap:5px}
+    .w-icon{font-size:26px;line-height:1}
+    .w-temp{
+      font-size:32px;font-weight:200;
+      color:var(--t1);letter-spacing:-1px;
+      font-variant-numeric:tabular-nums;
+    }
+    .w-temp sup{font-size:16px;font-weight:300;vertical-align:super}
+    .w-desc{font-size:12px;color:var(--t3);text-align:right}
+
+    /* ── ROW 2: Next Prayer + Countdown ── */
+    .row2{
+      display:flex;align-items:center;
+      justify-content:space-between;
+      padding:13px 18px;
+      border-bottom:1px solid var(--border);
+      background:var(--accent-s);
+    }
+    .prayer-label{font-size:12px;color:var(--accent);font-weight:500;letter-spacing:.2px}
+    .prayer-name-big{font-size:18px;font-weight:600;color:var(--accent);margin-top:1px}
+    .countdown-val{
+      font-size:28px;font-weight:300;
+      color:var(--accent);letter-spacing:-1px;
+      font-variant-numeric:tabular-nums;
+    }
+
+    /* ── ROW 3: Calendar ── */
+    .row3{padding:14px 18px 18px}
+    .cal-header{
+      display:flex;align-items:center;
+      justify-content:space-between;
+      margin-bottom:10px;
+    }
+    .cal-title{
+      font-size:11px;font-weight:600;
+      color:var(--t3);text-transform:uppercase;letter-spacing:.7px;
+    }
+    .cal-date-pill{
+      font-size:11px;font-weight:600;
+      color:var(--accent);
+      background:var(--accent-s);
+      padding:3px 9px;border-radius:100px;
+    }
+    .event-list{display:flex;flex-direction:column;gap:7px}
+    .event-item{
+      display:flex;align-items:flex-start;gap:10px;
+    }
+    .event-dot{
+      width:7px;height:7px;border-radius:50%;
+      background:var(--accent);margin-top:5px;flex-shrink:0;
+    }
+    .event-dot.green{background:var(--green)}
+    .event-time{
+      font-size:13px;font-weight:500;
+      color:var(--t3);min-width:38px;
+      font-variant-numeric:tabular-nums;
+    }
+    .event-title{font-size:14px;color:var(--t1);font-weight:400;line-height:1.3}
+    .no-events{
+      font-size:14px;color:var(--t3);
+      padding:4px 0;
+    }
+    .loading-bar{
+      height:12px;border-radius:6px;
+      background:linear-gradient(90deg,var(--border) 25%,rgba(120,120,128,.12) 50%,var(--border) 75%);
+      background-size:200% 100%;
+      animation:shimmer 1.4s infinite;
+    }
+    @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  </style>
+</head>
+<body>
+<div class="widget">
+
+  <!-- ROW 1 -->
+  <div class="row1">
+    <div>
+      <div class="clock-time" id="ct">00<span class="colon">:</span>00</div>
+      <div class="clock-sub" id="cs">—</div>
+    </div>
+    <div class="weather-right">
+      <div class="w-top">
+        <span class="w-icon" id="wi"></span>
+        <span class="w-temp" id="wt"><sup>°</sup></span>
+      </div>
+      <div class="w-desc" id="wd">Heidelberg</div>
+    </div>
+  </div>
+
+  <!-- ROW 2 -->
+  <div class="row2">
+    <div>
+      <div class="prayer-label">Sonraki Namaz</div>
+      <div class="prayer-name-big" id="pn">—</div>
+    </div>
+    <div class="countdown-val" id="cd">—</div>
+  </div>
+
+  <!-- ROW 3 -->
+  <div class="row3">
+    <div class="cal-header">
+      <span class="cal-title">Takvim</span>
+      <span class="cal-date-pill" id="calDate">—</span>
+    </div>
+    <div class="event-list" id="eventList">
+      <div class="loading-bar" style="width:70%"></div>
+      <div class="loading-bar" style="width:55%;margin-top:4px"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── CLOCK ────────────────────────────────────────────────────
+const DAYS=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function updateClock(){
+  const n=new Date();
+  const h=String(n.getHours()).padStart(2,'0');
+  const m=String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('ct').innerHTML=`${h}<span class="colon">:</span>${m}`;
+  document.getElementById('cs').textContent=`${DAYS[n.getDay()]}, ${n.getDate()} ${MONTHS[n.getMonth()]}`;
+}
+updateClock();setInterval(updateClock,1000);
+
+// ── WEATHER ──────────────────────────────────────────────────
+const WMO={0:['Açık','☀️'],1:['Az Bulutlu','🌤️'],2:['Parçalı','⛅'],3:['Bulutlu','☁️'],
+  45:['Sisli','🌫️'],48:['Sisli','🌫️'],
+  51:['Çisenti','🌦️'],53:['Çisenti','🌦️'],55:['Çisenti','🌦️'],
+  61:['Yağmur','🌧️'],63:['Yağmur','🌧️'],65:['Yağmur','🌧️'],
+  71:['Kar','🌨️'],73:['Kar','❄️'],75:['Kar','❄️'],
+  80:['Sağanak','🌦️'],81:['Sağanak','🌧️'],82:['Sağanak','⛈️'],
+  95:['Fırtına','⛈️'],96:['Fırtına','⛈️'],99:['Fırtına','⛈️']};
+
+async function fetchWeather(){
+  try{
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=49.4093&longitude=8.6941&current=temperature_2m,weather_code&timezone=Europe%2FBerlin');
+    const d=await r.json();
+    const [desc,icon]=WMO[d.current.weather_code]||['—','🌡️'];
+    document.getElementById('wi').textContent=icon;
+    document.getElementById('wt').innerHTML=`${Math.round(d.current.temperature_2m)}<sup>°</sup>`;
+    document.getElementById('wd').textContent=desc;
+  }catch(e){document.getElementById('wd').textContent='Alınamadı';}
+}
+fetchWeather();setInterval(fetchWeather,10*60*1000);
+
+// ── PRAYER ───────────────────────────────────────────────────
+let prayers=[];
+function t2m(s){const[h,m]=s.split(':').map(Number);return h*60+m;}
+
+async function fetchPrayer(){
+  try{
+    const n=new Date();
+    const dd=String(n.getDate()).padStart(2,'0');
+    const mm=String(n.getMonth()+1).padStart(2,'0');
+    const url=`https://api.aladhan.com/v1/timingsByCity/${dd}-${mm}-${n.getFullYear()}?city=Heidelberg&country=Germany&method=13`;
+    const r=await fetch(url);const d=await r.json();
+    if(d.code===200){
+      const t=d.data.timings;
+      prayers=[
+        {name:'İmsak', time:t.Imsak.slice(0,5)},
+        {name:'Güneş', time:t.Sunrise.slice(0,5)},
+        {name:'Öğle',  time:t.Dhuhr.slice(0,5)},
+        {name:'İkindi',time:t.Asr.slice(0,5)},
+        {name:'Akşam', time:t.Maghrib.slice(0,5)},
+        {name:'Yatsı', time:t.Isha.slice(0,5)},
+      ];
+      renderPrayer();
+    }
+  }catch(e){document.getElementById('pn').textContent='Alınamadı';}
+}
+
+let cdInterval=null;
+function renderPrayer(){
+  const cur=new Date().getHours()*60+new Date().getMinutes();
+  const next=prayers.find(p=>t2m(p.time)>cur);
+  if(!next){document.getElementById('pn').textContent='Tamamlandı';document.getElementById('cd').textContent='';return;}
+  document.getElementById('pn').textContent=next.name;
+  if(cdInterval)clearInterval(cdInterval);
+  function tick(){
+    const now=new Date();
+    const [th,tm]=next.time.split(':').map(Number);
+    const target=new Date(now);target.setHours(th,tm,0,0);
+    let diff=Math.floor((target-now)/1000);
+    if(diff<0){diff=0;}
+    const hh=Math.floor(diff/3600);
+    const mm2=Math.floor((diff%3600)/60);
+    const ss=diff%60;
+    document.getElementById('cd').textContent=hh>0
+      ?`${hh}:${String(mm2).padStart(2,'0')}:${String(ss).padStart(2,'0')}`
+      :`${String(mm2).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  }
+  tick();cdInterval=setInterval(tick,1000);
+}
+fetchPrayer();
+setInterval(()=>{if(prayers.length)renderPrayer();},60000);
+setInterval(()=>{const n=new Date();if(n.getHours()===0&&n.getMinutes()===0)fetchPrayer();},60000);
+
+// ── CALENDAR via Claude API + Google Calendar MCP ─────────────
+const calDateEl=document.getElementById('calDate');
+const eventListEl=document.getElementById('eventList');
+
+function formatCalDate(){
+  const n=new Date();
+  return `${n.getDate()} ${MONTHS[n.getMonth()]}`;
+}
+calDateEl.textContent=formatCalDate();
+
+async function fetchCalendar(){
+  try{
+    const today=new Date();
+    const startOfDay=new Date(today);startOfDay.setHours(0,0,0,0);
+    const endOfDay=new Date(today);endOfDay.setHours(23,59,59,999);
+
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:1000,
+        system:`Sen bir takvim asistanısın. Google Calendar'dan bugünün etkinliklerini al ve SADECE JSON döndür, başka hiçbir şey yazma. Format: {"events":[{"time":"HH:MM","title":"Başlık","allDay":false}]} — tüm gün etkinlikler için time:"Tüm gün" yaz. Etkinlik yoksa {"events":[]} döndür.`,
+        messages:[{role:'user',content:`Bugün ${today.toISOString().split('T')[0]} tarihindeki tüm Google Calendar etkinliklerimi listele. Saat dilimi: Europe/Berlin.`}],
+        mcp_servers:[{type:'url',url:'https://calendarmcp.googleapis.com/mcp/v1',name:'google-calendar'}]
+      })
+    });
+    const data=await res.json();
+
+    // Extract text from response
+    const textBlock=data.content?.find(b=>b.type==='text');
+    if(!textBlock) throw new Error('no text');
+    
+    let json;
+    try{
+      const clean=textBlock.text.replace(/```json|```/g,'').trim();
+      json=JSON.parse(clean);
+    }catch(e){throw new Error('parse fail');}
+
+    renderEvents(json.events||[]);
+  }catch(e){
+    eventListEl.innerHTML='<div class="no-events">Takvim yüklenemedi</div>';
+  }
+}
+
+function renderEvents(events){
+  if(!events||events.length===0){
+    eventListEl.innerHTML='<div class="no-events">Bugün etkinlik yok</div>';
+    return;
+  }
+  // Sort by time
+  events.sort((a,b)=>{
+    if(a.allDay)return-1;if(b.allDay)return 1;
+    return a.time.localeCompare(b.time);
+  });
+  eventListEl.innerHTML=events.slice(0,4).map((e,i)=>`
+    <div class="event-item">
+      <div class="event-dot${i===0?' green':''}"></div>
+      <span class="event-time">${e.time}</span>
+      <span class="event-title">${e.title}</span>
+    </div>`).join('');
+}
+
+fetchCalendar();
+// Refresh calendar every 15 min
+setInterval(fetchCalendar,15*60*1000);
+</script>
+</body>
+</html>
